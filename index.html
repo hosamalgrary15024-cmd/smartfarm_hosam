@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SmartFarmer | منظومة المزرعة الذكية</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+:root {
+  --bg: #0c1a0c; --card: #131f13; --card2: #1a2e1a;
+  --green: #00c853; --green2: #2e7d32; --gold: #ffd600;
+  --red: #ef5350; --blue: #42a5f5; --border: #2e7d32;
+  --text: #e8f5e9; --muted: #81c784;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+#loginScreen { position: fixed; top:0; left:0; width:100%; height:100%; background: #0a150a; display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.login-card { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 28px 22px; width: 90%; max-width: 380px; text-align: center; }
+.login-card h1 { color: var(--green); font-size: 1.8rem; margin-bottom: 20px; }
+.login-card input { width: 100%; padding: 12px; margin-bottom: 14px; background: var(--card2); border: 1px solid var(--border); border-radius: 12px; color: white; font-size: 1rem; }
+.login-card button { background: var(--green2); width: 100%; padding: 12px; border: none; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; color: white; }
+.contact-phone { display: block !important; margin-top: 16px; font-size: 0.9rem; color: #ffd966; background: #1a2e1a; padding: 8px; border-radius: 12px; }
+.error-msg { color: var(--red); margin-top: 12px; font-size: 0.8rem; }
+#appContainer { display: none; }
+.nav { background: #0a150a; border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+.nav-title { font-size: 1.2rem; font-weight: 900; color: var(--green); }
+.nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.nav-tab, .logout-btn { background: transparent; border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 0.75rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+.nav-tab.active { background: var(--green2); color: #fff; border-color: var(--green); }
+.logout-btn { background: #c62828; color: white; border: none; }
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+.form-card, .table-wrap, .report-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+.form-card h2, .table-header h2 { font-size: 0.95rem; font-weight: 700; color: var(--gold); margin-bottom: 12px; }
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; }
+@media(max-width:600px){ .stats-row { grid-template-columns: repeat(2,1fr); } }
+.stat-card { background: var(--card2); border-radius: 12px; padding: 12px; text-align: center; }
+.stat-card .s-val { font-size: 1.3rem; font-weight: 900; }
+.stat-card .s-lbl { font-size: 0.68rem; color: var(--muted); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media(max-width:500px){ .form-grid { grid-template-columns: 1fr; } }
+.field label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.field input, .field select { width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; color: var(--text); }
+.btn { background: var(--green2); color: #fff; border: none; border-radius: 10px; padding: 10px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 12px; }
+.del-btn, .edit-btn, .extend-btn { background: #c6282822; color: var(--red); border: 1px solid #c62828; border-radius: 6px; padding: 3px 8px; font-size: 0.68rem; cursor: pointer; margin-left: 5px; }
+.edit-btn { color: var(--blue); border-color: var(--blue); background: #42a5f522; }
+.extend-btn { color: var(--green); border-color: var(--green); background: #2e7d3222; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.data-table th { background: #162016; padding: 8px; text-align: right; }
+.data-table td { padding: 8px; border-bottom: 1px solid #1a2e1a; }
+.bar-chart { margin-top: 8px; }
+.bar-item { margin-bottom: 8px; }
+.bar-item .bi-label { font-size: 0.72rem; display: flex; justify-content: space-between; }
+.bar-wrap { background: #1a2e1a; border-radius: 6px; height: 18px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--green2); width: 0%; }
+.empty-state { text-align: center; padding: 30px; color: var(--muted); }
+.profit-banner { background: linear-gradient(135deg,#1b5e20,#2e7d32); border-radius:14px; padding:20px; text-align:center; margin-bottom:16px; }
+.profit-banner .p-lbl { font-size:0.8rem; color:#a5d6a7; }
+.profit-banner .p-val { font-size:2rem; font-weight:900; color:var(--gold); }
+.report-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.subscription-card { text-align: center; background: var(--card2); border-radius: 14px; padding: 20px; margin-top: 20px; }
+.qr-container { display: flex; justify-content: center; margin: 20px 0; background: white; padding: 10px; border-radius: 12px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>🌾 SmartFarmer</h1>
+    <input type="text" id="loginUsername" placeholder="اسم المستخدم">
+    <input type="password" id="loginPassword" placeholder="كلمة المرور">
+    <button onclick="doLogin()">دخول</button>
+    <div id="loginError" class="error-msg"></div>
+    <div class="contact-phone">📞 للتواصل والدعم: 0914268212</div>
+  </div>
+</div>
+
+<div id="appContainer">
+  <div class="nav">
+    <div class="nav-title">🌾 SmartFarmer</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('dashboard')">الرئيسية</button>
+      <button class="nav-tab" onclick="showPage('sales')">المبيعات</button>
+      <button class="nav-tab" onclick="showPage('expenses')">المصاريف</button>
+      <button class="nav-tab" onclick="showPage('products')">الأصناف</button>
+      <button class="nav-tab" onclick="showPage('users')" id="usersTabBtn" style="display:none;">المستخدمين</button>
+      <button class="nav-tab" onclick="showPage('report')">التقارير</button>
+      <button class="nav-tab" onclick="showPage('subscription')" id="subTabBtn">الاشتراك</button>
+    </div>
+    <button class="logout-btn" onclick="logout()">خروج</button>
+  </div>
+
+  <!-- الصفحات -->
+  <div class="page active" id="page-dashboard">
+    <div id="todayDate" style="margin-bottom:10px;"></div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="s-val" id="dash-totalSales">0</div><div class="s-lbl">إجمالي المبيعات</div></div>
+      <div class="stat-card"><div class="s-val" id="dash-totalExp">0</div><div class="s-lbl">إجمالي المصاريف</div></div>
+      <div class="stat-card"><div class="s-val" id="dash-profit">0</div><div class="s-lbl">صافي الربح</div></div>
+      <div class="stat-card"><div class="s-val" id="dash-txCount">0</div><div class="s-lbl">عدد العمليات</div></div>
+    </div>
+    <div class="form-card"><h2>📅 ملخص اليوم</h2><div class="stats-row">
+      <div class="stat-card"><div class="s-val" id="today-sales">0</div><div class="s-lbl">مبيعات اليوم</div></div>
+      <div class="stat-card"><div class="s-val" id="today-exp">0</div><div class="s-lbl">مصاريف اليوم</div></div>
+      <div class="stat-card"><div class="s-val" id="today-profit">0</div><div class="s-lbl">ربح اليوم</div></div>
+      <div class="stat-card"><div class="s-val" id="today-kg">0</div><div class="s-lbl">كيلو اليوم</div></div>
+    </div></div>
+    <div class="form-card"><h2>🏆 أكثر المنتجات مبيعاً</h2><div id="topProducts" class="bar-chart"></div></div>
+  </div>
+
+  <div class="page" id="page-sales">
+    <div class="form-card"><h2>➕ تسجيل بيعة جديدة</h2>
+      <div class="form-grid">
+        <div class="field"><label>التاريخ</label><input type="date" id="sale-date"></div>
+        <div class="field"><label>المنتج</label><select id="sale-product"></select></div>
+        <div class="field"><label>الكمية (كيلو)</label><input type="number" id="sale-qty" step="0.5"></div>
+        <div class="field"><label>سعر الكيلو</label><input type="number" id="sale-price" step="0.5"></div>
+        <div class="field"><label>الزبون</label><input type="text" id="sale-customer"></div>
+        <div class="field"><label>الدفع</label><select id="sale-pay"><option>كاش</option><option>تحويل</option><option>آجل</option></select></div>
+        <div class="field full"><label>ملاحظة</label><input type="text" id="sale-note"></div>
+      </div>
+      <div style="text-align:center">الإجمالي: <span id="sale-total">0</span> د</div>
+      <button class="btn" onclick="addSale()">تسجيل</button>
+    </div>
+    <div class="table-wrap"><div class="table-header"><h2>سجل المبيعات</h2><span id="sales-count">0</span></div>
+    <table class="data-table"><thead><tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>الزبون</th><th>الدفع</th><th></th></tr></thead><tbody id="sales-tbody"></tbody></table></div>
+  </div>
+
+  <div class="page" id="page-expenses">
+    <div class="form-card"><h2>تسجيل مصروف</h2>
+      <div class="form-grid">
+        <div class="field"><label>التاريخ</label><input type="date" id="exp-date"></div>
+        <div class="field"><label>النوع</label><select id="exp-cat"><option>ري</option><option>أسمدة</option><option>مبيدات</option><option>عمالة</option><option>وقود</option><option>صيانة</option><option>أخرى</option></select></div>
+        <div class="field"><label>المبلغ</label><input type="number" id="exp-amount"></div>
+        <div class="field"><label>المورد</label><input type="text" id="exp-vendor"></div>
+        <div class="field full"><label>الوصف</label><input type="text" id="exp-desc"></div>
+      </div>
+      <button class="btn" onclick="addExpense()">تسجيل</button>
+    </div>
+    <div class="table-wrap"><div class="table-header"><h2>سجل المصاريف</h2><span id="exp-count">0</span></div>
+    <table class="data-table"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>المورد</th><th>الوصف</th><th></th></tr></thead><tbody id="exp-tbody"></tbody></table></div>
+  </div>
+
+  <div class="page" id="page-products">
+    <div class="form-card"><h2>إضافة صنف جديد</h2><div class="field"><input type="text" id="newProductName" placeholder="اسم الصنف"></div><button class="btn" onclick="addProduct()">إضافة</button></div>
+    <div class="table-wrap"><div class="table-header"><h2>قائمة الأصناف</h2><span id="products-count">0</span></div>
+    <table class="data-table"><thead><tr><th>#</th><th>الاسم</th><th></th></tr></thead><tbody id="products-tbody"></tbody></table></div>
+  </div>
+
+  <div class="page" id="page-users">
+    <div class="form-card"><h2>💰 إعدادات الدفع (QR)</h2><div class="field"><input type="text" id="bankAccountText" placeholder="IBAN أو نص الحساب"></div><button class="btn" onclick="saveBankAccount()">حفظ</button></div>
+    <div class="form-card"><h2>➕ إضافة مستخدم جديد</h2>
+      <div class="form-grid">
+        <div class="field"><label>اسم المستخدم</label><input type="text" id="newUserName"></div>
+        <div class="field"><label>كلمة المرور</label><input type="password" id="newUserPass"></div>
+        <div class="field"><label>رقم الهاتف (للتاجر)</label><input type="text" id="newUserPhone" placeholder="مثال: 0912345678"></div>
+        <div class="field"><label>الصلاحية</label><select id="newUserRole"><option value="user">تاجر</option><option value="admin">أدمن</option></select></div>
+      </div>
+      <button class="btn" onclick="addUser()">إنشاء حساب</button>
+    </div>
+    <div class="table-wrap"><div class="table-header"><h2>👥 المستخدمين</h2><span id="users-count"></span></div>
+    <table class="data-table"><thead><tr><th>المستخدم</th><th>الهاتف</th><th>الصلاحية</th><th>الحالة</th><th>الاشتراك حتى</th><th></th></tr></thead><tbody id="users-tbody"></tbody></table></div>
+  </div>
+
+  <div class="page" id="page-subscription">
+    <div class="subscription-card"><h2>⏳ الاشتراك</h2><p>لتفعيل حسابك، ادفع عبر مسح الرمز ثم اضغط الزر لمراسلة المدير</p>
+      <div id="qrCodeContainer" class="qr-container"></div>
+      <p id="bankAccountDisplay" style="direction:ltr;background:#000;padding:8px;border-radius:8px;margin-top:10px;"></p>
+      <button class="btn" onclick="sendWhatsAppRequest()">📲 إرسال المبلغ المحول على واتساب لتفعيل حسابي</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-report">
+    <div class="profit-banner"><div class="p-lbl">صافي الربح</div><div class="p-val" id="rep-profit">0</div></div>
+    <div class="report-grid"><div class="report-card"><h3>المبيعات</h3><div>الإجمالي: <span id="rep-sales">0</span></div><div>الكمية: <span id="rep-kg">0</span> كغ</div><div>متوسط السعر: <span id="rep-avgprice">0</span></div></div><div class="report-card"><h3>المصاريف</h3><div>الإجمالي: <span id="rep-exp">0</span></div><div>أكبر مصروف: <span id="rep-maxexp">—</span></div></div></div>
+  </div>
+</div>
+
+<script>
+// ========== البيانات الأساسية ==========
+let users = JSON.parse(localStorage.getItem('smartfarmer_users')) || [{ username: "admin", password: "123456", phone: "", role: "admin", status: "active", subscription_end: "2099-12-31" }];
+let products = JSON.parse(localStorage.getItem('smartfarmer_products')) || [{ id: 1, name: "كرموس طازج" }, { id: 2, name: "كرموس مجفف" }, { id: 3, name: "مربى كرموس" }];
+let sales = JSON.parse(localStorage.getItem('smartfarmer_sales')) || [];
+let expenses = JSON.parse(localStorage.getItem('smartfarmer_expenses')) || [];
+let bankAccountText = localStorage.getItem('smartfarmer_bankAccount') || "LY52002134134201000059559";
+let currentUser = null;
+
+function saveAll() {
+  localStorage.setItem('smartfarmer_users', JSON.stringify(users));
+  localStorage.setItem('smartfarmer_products', JSON.stringify(products));
+  localStorage.setItem('smartfarmer_sales', JSON.stringify(sales));
+  localStorage.setItem('smartfarmer_expenses', JSON.stringify(expenses));
+  localStorage.setItem('smartfarmer_bankAccount', bankAccountText);
+}
+function fmt(n) { return (n||0).toLocaleString('ar-LY', {maximumFractionDigits:0}) + ' د'; }
+function today() { return new Date().toISOString().split('T')[0]; }
+function addDays(d, days) { let nd = new Date(d); nd.setDate(nd.getDate()+days); return nd.toISOString().split('T')[0]; }
+function isSubscriptionActive(u) { if(u.role==='admin') return true; if(!u.subscription_end) return false; return u.subscription_end >= today(); }
+
+// دوال QR
+function generateQRForSubscription() {
+  let container = document.getElementById('qrCodeContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  try {
+    new QRCode(container, { text: bankAccountText, width: 200, height: 200, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+    document.getElementById('bankAccountDisplay').innerText = bankAccountText;
+  } catch(e) {
+    container.innerHTML = '<div style="color:red;background:#eee;padding:10px;">⚠️ فشل إنشاء رمز QR، لكن يمكنك نسخ الرقم يدويًا: ' + bankAccountText + '</div>';
+    document.getElementById('bankAccountDisplay').innerText = bankAccountText;
+  }
+}
+function saveBankAccount() {
+  let nt = document.getElementById('bankAccountText').value.trim();
+  if(nt) { bankAccountText = nt; localStorage.setItem('smartfarmer_bankAccount', bankAccountText); alert('تم حفظ الحساب'); renderUsersTable(); generateQRForSubscription(); }
+  else alert('أدخل النص');
+}
+
+// إرسال طلب التفعيل عبر واتساب (مع رقم هاتف التاجر)
+function sendWhatsAppRequest() {
+  if (!currentUser) return;
+  if (!currentUser.phone || currentUser.phone.trim() === "") {
+    alert("رقم هاتفك غير مسجل في النظام. يرجى التواصل مع المدير لتسجيل رقم هاتفك.");
+    return;
+  }
+  let amount = prompt("كم المبلغ الذي قمت بتحويله؟ (بالدينار الليبي)", "50");
+  if (amount === null || amount === "") {
+    alert("لم تدخل المبلغ، لن يتم إرسال الطلب.");
+    return;
+  }
+  let message = `🌾 طلب تفعيل حساب في مزرعة الكرموس\nاسم المستخدم: ${currentUser.username}\nرقم هاتف التاجر: ${currentUser.phone}\nالمبلغ المحول: ${amount} دينار ليبي\nيرجى تفعيل الاشتراك.`;
+  let url = `https://wa.me/0914268212?text=${encodeURIComponent(message)}`;
+  window.open(url, '_blank');
+}
+
+// إدارة المستخدمين (مع إظهار الهاتف)
+function renderUsersTable() {
+  if(!currentUser || currentUser.role !== 'admin') return;
+  let tbody = document.getElementById('users-tbody'); tbody.innerHTML = '';
+  users.forEach(u=>{
+    let r=tbody.insertRow();
+    r.insertCell(0).innerText=u.username;
+    r.insertCell(1).innerText=u.phone || '—';
+    r.insertCell(2).innerText=u.role==='admin'?'أدمن':'تاجر';
+    let sc=r.insertCell(3); if(u.role!=='admin') sc.innerText=u.status==='active'?'مفعل':'محظور'; else sc.innerText='—';
+    let subc=r.insertCell(4); if(u.role!=='admin') subc.innerText=u.subscription_end||'غير مفعل'; else subc.innerText='دائم';
+    let btnc=r.insertCell(5);
+    if(u.username!==currentUser.username){
+      if(u.role!=='admin'){
+        let tb=document.createElement('button'); tb.innerText=u.status==='active'?'حظر':'فتح'; tb.className='edit-btn';
+        tb.onclick=()=>{if(confirm('حظر؟')){u.status=u.status==='active'?'blocked':'active'; saveAll(); renderUsersTable();}};
+        btnc.appendChild(tb);
+        let ext=document.createElement('button'); ext.innerText='تمديد شهر'; ext.className='extend-btn';
+        ext.onclick=()=>{ let ne=u.subscription_end?addDays(u.subscription_end,30):addDays(today(),30); u.subscription_end=ne; u.status='active'; saveAll(); renderUsersTable(); alert(`تم التمديد حتى ${ne}`); };
+        btnc.appendChild(ext);
+      }
+      let del=document.createElement('button'); del.innerText='حذف'; del.className='del-btn';
+      del.onclick=()=>{if(confirm('حذف؟')){users=users.filter(us=>us.username!==u.username); saveAll(); renderUsersTable();}};
+      btnc.appendChild(del);
+    } else btnc.innerText='أنت';
+  });
+  document.getElementById('users-count').innerText=users.length;
+}
+
+function addUser() {
+  let un=document.getElementById('newUserName').value.trim();
+  let pw=document.getElementById('newUserPass').value;
+  let ph=document.getElementById('newUserPhone').value.trim();
+  let ro=document.getElementById('newUserRole').value;
+  if(!un||!pw){alert('املأ الحقول');return;}
+  if(ro === 'user' && !ph){ alert('يجب إدخال رقم هاتف للتاجر'); return; }
+  if(users.find(u=>u.username===un)){alert('موجود');return;}
+  users.push({username:un, password:pw, phone:ph, role:ro, status:'active', subscription_end:ro==='admin'?'2099-12-31':null});
+  saveAll(); renderUsersTable();
+  document.getElementById('newUserName').value=''; document.getElementById('newUserPass').value=''; document.getElementById('newUserPhone').value='';
+}
+
+function updateProductsSelect() { let sel=document.getElementById('sale-product'); if(sel){ sel.innerHTML=''; products.forEach(p=>{ let opt=document.createElement('option'); opt.value=p.id; opt.textContent=p.name; sel.appendChild(opt); }); } }
+function renderProductsTable() {
+  let tbody=document.getElementById('products-tbody'); tbody.innerHTML='';
+  products.forEach(p=>{
+    let r=tbody.insertRow(); r.insertCell(0).innerText=p.id; r.insertCell(1).innerText=p.name;
+    let bc=r.insertCell(2);
+    let eb=document.createElement('button'); eb.innerText='تعديل'; eb.className='edit-btn';
+    eb.onclick=()=>{ let nn=prompt('اسم جديد',p.name); if(nn&&nn.trim()){ p.name=nn.trim(); saveAll(); renderProductsTable(); updateProductsSelect(); renderDashboard(); renderSalesTable(); } };
+    let db=document.createElement('button'); db.innerText='حذف'; db.className='del-btn';
+    db.onclick=()=>{if(confirm('حذف؟')){products=products.filter(pr=>pr.id!==p.id); saveAll(); renderProductsTable(); updateProductsSelect(); renderDashboard(); renderSalesTable();}};
+    bc.appendChild(eb); bc.appendChild(db);
+  });
+  document.getElementById('products-count').innerText=products.length;
+}
+function addProduct() { let nm=document.getElementById('newProductName').value.trim(); if(!nm){alert('أدخل الاسم');return;} products.push({id:Date.now(),name:nm}); saveAll(); renderProductsTable(); updateProductsSelect(); document.getElementById('newProductName').value=''; }
+function addSale() {
+  let dt=document.getElementById('sale-date').value;
+  let pid=parseInt(document.getElementById('sale-product').value);
+  let q=parseFloat(document.getElementById('sale-qty').value);
+  let pr=parseFloat(document.getElementById('sale-price').value);
+  let cu=document.getElementById('sale-customer').value;
+  let pa=document.getElementById('sale-pay').value;
+  let nt=document.getElementById('sale-note').value;
+  if(!dt||isNaN(q)||isNaN(pr)||q<=0||pr<=0){alert('أكمل البيانات');return;}
+  let pname=products.find(p=>p.id===pid)?.name||'غير معروف';
+  sales.unshift({id:Date.now(),date:dt,productId:pid,productName:pname,qty:q,price:pr,total:q*pr,customer:cu,pay:pa,note:nt,userId:currentUser.username});
+  saveAll(); renderSalesTable(); renderDashboard();
+  document.getElementById('sale-qty').value=''; document.getElementById('sale-price').value=''; document.getElementById('sale-customer').value=''; document.getElementById('sale-note').value=''; document.getElementById('sale-total').innerText='0';
+}
+function deleteSale(id) { if(confirm('احذف؟')){ sales=sales.filter(s=>s.id!==id); saveAll(); renderSalesTable(); renderDashboard(); } }
+function renderSalesTable() {
+  let filt=(currentUser.role==='admin')?sales:sales.filter(s=>s.userId===currentUser.username);
+  document.getElementById('sales-count').innerText=filt.length;
+  let tb=document.getElementById('sales-tbody');
+  if(!filt.length){ tb.innerHTML='<td><td colspan="8" class="empty-state">لا توجد مبيعات</td></tr>'; return; }
+  tb.innerHTML=filt.map(s=>`<tr><td>${s.date}</td><td>${s.productName}</td><td>${s.qty} كغ</td><td>${s.price} د</td><td style="color:var(--gold)">${fmt(s.total)}</td><td>${s.customer||'—'}</td><td>${s.pay}</td><td><button class="del-btn" onclick="deleteSale(${s.id})">حذف</button></td></tr>`).join('');
+}
+function addExpense() {
+  let dt=document.getElementById('exp-date').value;
+  let ct=document.getElementById('exp-cat').value;
+  let am=parseFloat(document.getElementById('exp-amount').value);
+  let vd=document.getElementById('exp-vendor').value;
+  let ds=document.getElementById('exp-desc').value;
+  if(!dt||isNaN(am)||am<=0){alert('أكمل البيانات');return;}
+  expenses.unshift({id:Date.now(),date:dt,cat:ct,amount:am,vendor:vd,desc:ds,userId:currentUser.username});
+  saveAll(); renderExpTable(); renderDashboard();
+  document.getElementById('exp-amount').value=''; document.getElementById('exp-vendor').value=''; document.getElementById('exp-desc').value='';
+}
+function deleteExp(id) { if(confirm('احذف؟')){ expenses=expenses.filter(e=>e.id!==id); saveAll(); renderExpTable(); renderDashboard(); } }
+function renderExpTable() {
+  let filt=(currentUser.role==='admin')?expenses:expenses.filter(e=>e.userId===currentUser.username);
+  document.getElementById('exp-count').innerText=filt.length;
+  let tb=document.getElementById('exp-tbody');
+  if(!filt.length){ tb.innerHTML='<tr><td colspan="6" class="empty-state">لا توجد مصاريف</td></tr>'; return; }
+  tb.innerHTML=filt.map(e=>`<tr><td>${e.date}</td><td>${e.cat}</td><td style="color:var(--red)">${fmt(e.amount)}</td><td>${e.vendor||'—'}</td><td>${e.desc||'—'}</td><td><button class="del-btn" onclick="deleteExp(${e.id})">حذف</button></td></tr>`).join('');
+}
+function renderDashboard() {
+  let usales=(currentUser.role==='admin')?sales:sales.filter(s=>s.userId===currentUser.username);
+  let uexp=(currentUser.role==='admin')?expenses:expenses.filter(e=>e.userId===currentUser.username);
+  let ts=usales.reduce((a,s)=>a+s.total,0);
+  let te=uexp.reduce((a,e)=>a+e.amount,0);
+  let profit=ts-te;
+  document.getElementById('dash-totalSales').innerText=fmt(ts);
+  document.getElementById('dash-totalExp').innerText=fmt(te);
+  document.getElementById('dash-profit').innerText=fmt(profit);
+  document.getElementById('dash-txCount').innerText=usales.length+uexp.length;
+  let t=today();
+  let todaySales=usales.filter(s=>s.date===t).reduce((a,s)=>a+s.total,0);
+  let todayExp=uexp.filter(e=>e.date===t).reduce((a,e)=>a+e.amount,0);
+  let todayKg=usales.filter(s=>s.date===t).reduce((a,s)=>a+s.qty,0);
+  document.getElementById('today-sales').innerText=fmt(todaySales);
+  document.getElementById('today-exp').innerText=fmt(todayExp);
+  document.getElementById('today-profit').innerText=fmt(todaySales-todayExp);
+  document.getElementById('today-kg').innerText=todayKg+' كغ';
+  let prodMap={}; usales.forEach(s=>{prodMap[s.productName]=(prodMap[s.productName]||0)+s.total;});
+  let sorted=Object.entries(prodMap).sort((a,b)=>b[1]-a[1]);
+  let maxVal=sorted[0]?.[1]||1;
+  let cont=document.getElementById('topProducts');
+  if(!sorted.length) cont.innerHTML='<div class="empty-state">لا توجد مبيعات</div>';
+  else cont.innerHTML=sorted.map(([n,v])=>`<div class="bar-item"><div class="bi-label"><span>${n}</span><span>${fmt(v)}</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${v/maxVal*100}%"></div></div></div>`).join('');
+}
+function renderReport() {
+  let usales=(currentUser.role==='admin')?sales:sales.filter(s=>s.userId===currentUser.username);
+  let uexp=(currentUser.role==='admin')?expenses:expenses.filter(e=>e.userId===currentUser.username);
+  let ts=usales.reduce((a,s)=>a+s.total,0);
+  let te=uexp.reduce((a,e)=>a+e.amount,0);
+  let kg=usales.reduce((a,s)=>a+s.qty,0);
+  let avg=kg>0?ts/kg:0;
+  let maxExp=uexp.length?uexp.reduce((a,e)=>e.amount>a.amount?e:a, uexp[0]):null;
+  document.getElementById('rep-profit').innerText=fmt(ts-te);
+  document.getElementById('rep-sales').innerText=fmt(ts);
+  document.getElementById('rep-kg').innerText=kg+' كغ';
+  document.getElementById('rep-avgprice').innerText=avg.toFixed(1)+' د/كغ';
+  document.getElementById('rep-exp').innerText=fmt(te);
+  document.getElementById('rep-maxexp').innerText=maxExp?maxExp.cat+' '+fmt(maxExp.amount):'—';
+}
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${pageId}`).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  if(pageId==='sales'){ renderSalesTable(); updateProductsSelect(); }
+  if(pageId==='expenses') renderExpTable();
+  if(pageId==='products') renderProductsTable();
+  if(pageId==='users' && currentUser.role==='admin') renderUsersTable();
+  if(pageId==='dashboard') renderDashboard();
+  if(pageId==='report') renderReport();
+  if(pageId==='subscription') generateQRForSubscription();
+}
+function doLogin() {
+  let un=document.getElementById('loginUsername').value.trim();
+  let pw=document.getElementById('loginPassword').value;
+  let user=users.find(u=>u.username===un && u.password===pw);
+  if(!user){ document.getElementById('loginError').innerText='بيانات غير صحيحة'; return; }
+  if(user.status==='blocked'){ document.getElementById('loginError').innerText='الحساب محظور'; return; }
+  if(user.role!=='admin' && !isSubscriptionActive(user)){
+    currentUser=user;
+    localStorage.setItem('smartfarmer_currentUser',JSON.stringify({username:user.username,role:user.role,subscription_end:user.subscription_end,phone:user.phone}));
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('appContainer').style.display='block';
+    document.querySelectorAll('.nav-tab').forEach(t=>t.style.display='');
+    document.getElementById('subTabBtn').style.display='inline-block';
+    showPage('subscription');
+    generateQRForSubscription();
+    return;
+  }
+  currentUser=user;
+  localStorage.setItem('smartfarmer_currentUser',JSON.stringify({username:user.username,role:user.role,subscription_end:user.subscription_end,phone:user.phone}));
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appContainer').style.display='block';
+  document.querySelectorAll('.nav-tab').forEach(t=>t.style.display='');
+  if(user.role==='admin') document.getElementById('usersTabBtn').style.display='inline-block';
+  else document.getElementById('usersTabBtn').style.display='none';
+  document.getElementById('subTabBtn').style.display='inline-block';
+  document.getElementById('sale-date').value=today();
+  document.getElementById('exp-date').value=today();
+  updateProductsSelect();
+  renderSalesTable();
+  renderExpTable();
+  renderDashboard();
+  renderReport();
+  if(user.role==='admin') renderUsersTable();
+  showPage('dashboard');
+}
+function logout() {
+  currentUser=null;
+  localStorage.removeItem('smartfarmer_currentUser');
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('appContainer').style.display='none';
+  document.getElementById('loginUsername').value='';
+  document.getElementById('loginPassword').value='';
+  document.getElementById('loginError').innerText='';
+}
+window.onload=()=>{
+  let saved=localStorage.getItem('smartfarmer_currentUser');
+  if(saved){
+    let u=JSON.parse(saved);
+    let found=users.find(us=>us.username===u.username);
+    if(found && found.status!=='blocked' && (found.role==='admin'||isSubscriptionActive(found))){
+      currentUser=found;
+      document.getElementById('loginScreen').style.display='none';
+      document.getElementById('appContainer').style.display='block';
+      if(currentUser.role==='admin') document.getElementById('usersTabBtn').style.display='inline-block';
+      document.getElementById('subTabBtn').style.display='inline-block';
+      document.getElementById('sale-date').value=today();
+      document.getElementById('exp-date').value=today();
+      updateProductsSelect();
+      renderSalesTable();
+      renderExpTable();
+      renderDashboard();
+      renderReport();
+      if(currentUser.role==='admin') renderUsersTable();
+      showPage('dashboard');
+    } else logout();
+  } else logout();
+  let bf=document.getElementById('bankAccountText'); if(bf) bf.value=bankAccountText;
+};
+function updateSaleTotal(){ let q=parseFloat(document.getElementById('sale-qty').value)||0; let p=parseFloat(document.getElementById('sale-price').value)||0; document.getElementById('sale-total').innerText=(q*p).toLocaleString('ar-LY',{maximumFractionDigits:1}); }
+document.getElementById('sale-qty')?.addEventListener('input',updateSaleTotal);
+document.getElementById('sale-price')?.addEventListener('input',updateSaleTotal);
+document.getElementById('todayDate').innerHTML='📅 '+new Date().toLocaleDateString('ar-LY',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+</script>
+</body>
+</html>
